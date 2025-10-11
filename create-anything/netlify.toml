@@ -1,0 +1,9 @@
+[build]
+  publish = "apps/web/build/client"
+  command = "cd apps/web && npx vite build"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  force = true

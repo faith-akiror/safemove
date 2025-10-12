@@ -1,17 +1,19 @@
+/// <reference types="vite/client" />
 import { readdir, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
 import type { Handler } from 'hono/types';
 import updatedFetch from '../src/__create/fetch';
 
 const API_BASENAME = '/api';
-const api = new Hono();
+let api = new Hono();
 
 // Get current directory
 const __dirname = join(fileURLToPath(new URL('.', import.meta.url)), '../src/app/api');
-if (globalThis.fetch) {
-  globalThis.fetch = updatedFetch;
+if (typeof globalThis.fetch !== 'undefined') {
+  // `fetch` may be read-only in some TypeScript lib typings — use any to assign safely
+  (globalThis as any).fetch = updatedFetch;
 }
 
 // Recursively find all route.js files
@@ -76,8 +78,8 @@ async function registerRoutes() {
       return b.length - a.length;
     });
 
-  // Clear existing routes
-  api.routes = [];
+  // Reset routes by recreating the Hono instance so we don't accumulate handlers on reload
+  api = new Hono();
 
   for (const routeFile of routeFiles) {
     try {
@@ -140,7 +142,7 @@ if (import.meta.env.DEV) {
     eager: true,
   });
   if (import.meta.hot) {
-    import.meta.hot.accept((newSelf) => {
+    import.meta.hot.accept((newSelf: any) => {
       registerRoutes().catch((err) => {
         console.error('Error reloading routes:', err);
       });
